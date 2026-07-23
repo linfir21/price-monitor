@@ -4,7 +4,7 @@ import sys
 
 from telegram.ext import Application, CommandHandler
 
-from bot.config import BOT_TOKEN, SCHEDULE_HOURS
+from bot.config import BOT_TOKEN, SCHEDULE_HOURS, TEST_MINUTE
 from bot.database import init_db
 from bot.handlers import start, help_cmd, add, list_queries, delete, check, scheduled_parse
 
@@ -18,23 +18,22 @@ def setup_scheduler(application: Application):
     scheduler = BackgroundScheduler()
     
     def run_scheduled():
-        """Запускает async scheduled_parse в новом event loop."""
         asyncio.run(scheduled_parse(application))
     
     for hour in SCHEDULE_HOURS:
         scheduler.add_job(
             run_scheduled,
-            trigger=CronTrigger(hour=hour, minute=0),
+            trigger=CronTrigger(hour=hour, minute=TEST_MINUTE),
             id=f"parse_{hour}",
             replace_existing=True,
         )
+        print(f"Scheduled parse at {hour:02d}:{TEST_MINUTE:02d} UTC")
     
     scheduler.start()
     return scheduler
 
 
 def main():
-    """Главная функция. Синхронная точка входа."""
     if not BOT_TOKEN:
         print("ERROR: BOT_TOKEN not set!")
         sys.exit(1)
