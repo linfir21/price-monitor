@@ -19,9 +19,8 @@ def setup_scheduler(application: Application):
     
     for hour in SCHEDULE_HOURS:
         scheduler.add_job(
-            scheduled_parse,
+            lambda app=application: asyncio.create_task(scheduled_parse(app)),
             trigger=CronTrigger(hour=hour, minute=0),
-            args=[application],
             id=f"parse_{hour}",
             replace_existing=True,
         )
@@ -30,8 +29,8 @@ def setup_scheduler(application: Application):
     return scheduler
 
 
-async def main():
-    """Главная функция."""
+def main():
+    """Главная функция. Синхронная точка входа."""
     if not BOT_TOKEN:
         print("ERROR: BOT_TOKEN not set!")
         sys.exit(1)
@@ -53,14 +52,13 @@ async def main():
     def shutdown(signum, frame):
         print("Shutting down...")
         scheduler.shutdown()
-        asyncio.get_event_loop().stop()
     
     signal.signal(signal.SIGTERM, shutdown)
     signal.signal(signal.SIGINT, shutdown)
     
     print("Bot started!")
-    await application.run_polling()
+    application.run_polling()
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    main()
