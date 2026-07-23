@@ -1,5 +1,4 @@
 """Точка входа. Запускает бота и планировщик."""
-import asyncio
 import signal
 import sys
 
@@ -12,14 +11,19 @@ from bot.handlers import start, help_cmd, add, list_queries, delete, check, sche
 
 def setup_scheduler(application: Application):
     """Настраивает APScheduler для запуска парсера по расписанию."""
-    from apscheduler.schedulers.asyncio import AsyncIOScheduler
+    from apscheduler.schedulers.background import BackgroundScheduler
     from apscheduler.triggers.cron import CronTrigger
+    import asyncio
     
-    scheduler = AsyncIOScheduler()
+    scheduler = BackgroundScheduler()
+    
+    def run_scheduled():
+        """Запускает async scheduled_parse в новом event loop."""
+        asyncio.run(scheduled_parse(application))
     
     for hour in SCHEDULE_HOURS:
         scheduler.add_job(
-            lambda app=application: asyncio.create_task(scheduled_parse(app)),
+            run_scheduled,
             trigger=CronTrigger(hour=hour, minute=0),
             id=f"parse_{hour}",
             replace_existing=True,
